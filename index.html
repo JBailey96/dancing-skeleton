@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dancing Skeleton</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0f;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Georgia', serif;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Floating particles */
+  .particle {
+    position: absolute;
+    font-size: 1.5rem;
+    animation: floatUp linear infinite;
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  @keyframes floatUp {
+    0%   { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+  }
+
+  /* Title */
+  h1 {
+    color: #e8e8e8;
+    font-size: 2.4rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    text-shadow: 0 0 20px #7fff7f, 0 0 40px #3faf3f;
+    animation: titlePulse 1s ease-in-out infinite alternate;
+  }
+
+  @keyframes titlePulse {
+    from { text-shadow: 0 0 10px #7fff7f, 0 0 20px #3faf3f; }
+    to   { text-shadow: 0 0 30px #afffaf, 0 0 60px #5fcf5f, 0 0 80px #2faf2f; }
+  }
+
+  /* Ground shadow */
+  .shadow {
+    width: 80px;
+    height: 14px;
+    background: radial-gradient(ellipse, rgba(127,255,127,0.25) 0%, transparent 70%);
+    border-radius: 50%;
+    margin-top: 0.5rem;
+    animation: shadowBounce 0.5s ease-in-out infinite alternate;
+  }
+  @keyframes shadowBounce {
+    from { transform: scaleX(1.1); opacity: 0.4; }
+    to   { transform: scaleX(0.8); opacity: 0.8; }
+  }
+
+  /* Caption */
+  .caption {
+    margin-top: 1.2rem;
+    color: #9f9;
+    font-size: 1.05rem;
+    letter-spacing: 0.15em;
+    animation: captionBlink 2s ease-in-out infinite alternate;
+  }
+  @keyframes captionBlink {
+    from { opacity: 0.5; }
+    to   { opacity: 1; }
+  }
+
+  /* ── SKELETON WRAPPER ── */
+  .skeleton-scene {
+    position: relative;
+    width: 160px;
+    height: 320px;
+  }
+
+  /* The whole skeleton body bounces up/down */
+  .skeleton-body {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    animation: bodyBounce 0.5s ease-in-out infinite alternate;
+    transform-origin: bottom center;
+  }
+
+  @keyframes bodyBounce {
+    from { transform: translateX(-50%) translateY(0px) rotate(-1deg); }
+    to   { transform: translateX(-50%) translateY(-12px) rotate(1deg); }
+  }
+
+  /* HEAD bobs */
+  .head-group {
+    animation: headBob 0.5s ease-in-out infinite alternate;
+    transform-origin: bottom center;
+  }
+  @keyframes headBob {
+    from { transform: rotate(-4deg) translateY(0); }
+    to   { transform: rotate(4deg) translateY(-3px); }
+  }
+
+  /* SPINE sway */
+  .spine-group {
+    animation: spineSway 0.5s ease-in-out infinite alternate;
+    transform-origin: top center;
+  }
+  @keyframes spineSway {
+    from { transform: rotate(-3deg); }
+    to   { transform: rotate(3deg); }
+  }
+
+  /* LEFT ARM swings forward */
+  .arm-left {
+    animation: armSwingLeft 0.5s ease-in-out infinite alternate;
+    transform-origin: 8px 0px;
+  }
+  @keyframes armSwingLeft {
+    from { transform: rotate(-40deg); }
+    to   { transform: rotate(40deg); }
+  }
+
+  /* RIGHT ARM swings opposite */
+  .arm-right {
+    animation: armSwingRight 0.5s ease-in-out infinite alternate;
+    transform-origin: 8px 0px;
+  }
+  @keyframes armSwingRight {
+    from { transform: rotate(40deg); }
+    to   { transform: rotate(-40deg); }
+  }
+
+  /* LEFT LEG */
+  .leg-left {
+    animation: legSwingLeft 0.5s ease-in-out infinite alternate;
+    transform-origin: 8px 0px;
+  }
+  @keyframes legSwingLeft {
+    from { transform: rotate(-30deg); }
+    to   { transform: rotate(30deg); }
+  }
+
+  /* RIGHT LEG opposite */
+  .leg-right {
+    animation: legSwingRight 0.5s ease-in-out infinite alternate;
+    transform-origin: 8px 0px;
+  }
+  @keyframes legSwingRight {
+    from { transform: rotate(30deg); }
+    to   { transform: rotate(-30deg); }
+  }
+
+  /* Eye glow */
+  .eye {
+    animation: eyeGlow 1s ease-in-out infinite alternate;
+  }
+  @keyframes eyeGlow {
+    from { fill: #88ff88; filter: drop-shadow(0 0 2px #88ff88); }
+    to   { fill: #ffffff; filter: drop-shadow(0 0 6px #ccffcc); }
+  }
+
+  /* Rib cage flicker */
+  .ribs {
+    animation: ribFlicker 2s ease-in-out infinite alternate;
+  }
+  @keyframes ribFlicker {
+    from { opacity: 0.75; }
+    to   { opacity: 1; }
+  }
+
+  /* Overall skeleton glow */
+  .skeleton-svg {
+    filter: drop-shadow(0 0 6px rgba(150,255,150,0.5));
+    overflow: visible;
+  }
+</style>
+</head>
+<body>
+
+<!-- Floating music notes & skulls -->
+<script>
+  const symbols = ['♪','♫','♩','♬','💀','🎵','🎶','✨','🦴'];
+  const positions = [5,12,20,28,36,45,55,63,72,80,90];
+  positions.forEach((left, i) => {
+    const el = document.createElement('span');
+    el.className = 'particle';
+    el.textContent = symbols[i % symbols.length];
+    el.style.left = left + '%';
+    el.style.animationDuration = (6 + Math.random() * 8) + 's';
+    el.style.animationDelay = (Math.random() * 8) + 's';
+    el.style.fontSize = (1 + Math.random()) + 'rem';
+    document.body.appendChild(el);
+  });
+</script>
+
+<h1>💀 Shake Your Bones 💀</h1>
+
+<div class="skeleton-scene">
+  <div class="skeleton-body">
+    <svg class="skeleton-svg" width="160" height="300" viewBox="0 0 160 300" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="boneGrad" cx="50%" cy="30%" r="60%">
+          <stop offset="0%" stop-color="#f5f5f0"/>
+          <stop offset="100%" stop-color="#c8c8b8"/>
+        </radialGradient>
+        <radialGradient id="jointGrad" cx="50%" cy="30%" r="60%">
+          <stop offset="0%" stop-color="#e0e0d0"/>
+          <stop offset="100%" stop-color="#a0a090"/>
+        </radialGradient>
+      </defs>
+
+      <!-- ══════════════ HEAD ══════════════ -->
+      <g class="head-group" transform="translate(80, 50)">
+        <!-- Skull -->
+        <ellipse cx="0" cy="-10" rx="26" ry="28" fill="url(#boneGrad)" stroke="#aaa" stroke-width="1"/>
+        <!-- Cheekbones -->
+        <ellipse cx="-18" cy="8" rx="7" ry="5" fill="url(#boneGrad)" stroke="#aaa" stroke-width="0.5"/>
+        <ellipse cx="18"  cy="8" rx="7" ry="5" fill="url(#boneGrad)" stroke="#aaa" stroke-width="0.5"/>
+        <!-- Jaw -->
+        <path d="M -20 10 Q 0 32 20 10 L 16 18 Q 0 36 -16 18 Z" fill="url(#boneGrad)" stroke="#aaa" stroke-width="1"/>
+        <!-- Teeth -->
+        <rect x="-12" y="20" width="5" height="8" rx="1" fill="#fff" stroke="#888" stroke-width="0.5"/>
+        <rect x="-6"  y="20" width="5" height="9" rx="1" fill="#fff" stroke="#888" stroke-width="0.5"/>
+        <rect x="1"   y="20" width="5" height="9" rx="1" fill="#fff" stroke="#888" stroke-width="0.5"/>
+        <rect x="7"   y="20" width="5" height="8" rx="1" fill="#fff" stroke="#888" stroke-width="0.5"/>
+        <!-- Eye sockets -->
+        <ellipse class="eye" cx="-11" cy="-8" rx="8" ry="9" fill="#88ff88"/>
+        <ellipse class="eye" cx="11"  cy="-8" rx="8" ry="9" fill="#88ff88"/>
+        <!-- Nose -->
+        <path d="M -3 2 L 3 2 L 0 8 Z" fill="#0a0a0f"/>
+        <!-- Skull crack detail -->
+        <path d="M -5 -28 L -2 -18 L -8 -10" stroke="#bbb" stroke-width="0.8" fill="none" opacity="0.5"/>
+        <!-- Neck joint -->
+        <circle cx="0" cy="19" r="5" fill="url(#jointGrad)" stroke="#999" stroke-width="1"/>
+      </g>
+
+      <!-- ══════════════ TORSO / SPINE ══════════════ -->
+      <g class="spine-group" transform="translate(80, 76)">
+
+        <!-- Clavicles -->
+        <line x1="-30" y1="5"  x2="-5" y2="2"  stroke="url(#boneGrad)" stroke-width="6" stroke-linecap="round"/>
+        <line x1="30"  y1="5"  x2="5"  y2="2"  stroke="url(#boneGrad)" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="-30" cy="5"  r="5" fill="url(#jointGrad)" stroke="#999" stroke-width="1"/>
+        <circle cx="30"  cy="5"  r="5" fill="url(#jointGrad)" stroke="#999" stroke-width="1"/>
+
+        <!-- Ribcage -->
+        <g class="ribs">
+          <!-- Sternum -->
+          <rect x="-4" y="2" width="8" height="52" rx="3" fill="url(#boneGrad)" stroke="#aaa" stroke-width="0.5"/>
+          <!-- Ribs left -->
+          <path d="M -4 8  Q -35 12 -38 22 Q -35 28 -4 24" fill="none" stroke="url(#boneGrad)" stroke-width="5" stroke-linecap="round"/>
+          <path d="M -4 18 Q -36 22 -39 32 Q -36 38 -4 34" fill="none" stroke="url(#boneGrad)" stroke-width="5" stroke-linecap="round"/>
+          <path d="M -4 28 Q -34 32 -36 42 Q -33 47 -4 44" fill="none" stroke="url(#boneGrad)" stroke-width="4" stroke-linecap="round"/>
+          <path d="M -4 38 Q -30 41 -30 50 Q -27 54 -4 52" fill="none" stroke="url(#boneGrad)" stroke-width="3.5" stroke-linecap="round"/>
+          <!-- Ribs right -->
+          <path d="M 4 8  Q 35 12 38 22 Q 35 28 4 24" fill="none" stroke="url(#boneGrad)" stroke-width="5" stroke-linecap="round"/>
+          <path d="M 4 18 Q 36 22 39 32 Q 36 38 4 34" fill="none" stroke="url(#boneGrad)" stroke-width="5" stroke-linecap="round"/>
+          <path d="M 4 28 Q 34 32 36 42 Q 33 47 4 44" fill="none" stroke="url(#boneGrad)" stroke-width="4" stroke-linecap="round"/>
+          <path d="M 4 38 Q 30 41 30 50 Q 27 54 4 52" fill="none" stroke="url(#boneGrad)" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- Spine vertebrae -->
+        <circle cx="0" cy="12" r="4" fill="url(#jointGrad)" stroke="#999" stroke-width="0.8"/>
+        <circle cx="0" cy="22" r="4" fill="url(#jointGrad)" stroke="#999" stroke-width="0.8"/>
+        <circle cx="0" cy="32" r="4" fill="url(#jointGrad)" stroke="#999" stroke-width="0.8"/>
+        <circle cx="0" cy="42" r="4" fill="url(#jointGrad)" stroke="#999" stroke-width="0.8"/>
+        <circle cx="0" cy="52" r="4" fill="url(#jointGrad)" stroke="#999" stroke-width="0.8"/>
+
+        <!-- Pelvis -->
+        <path d="M -28 58 Q -30 72 -18 76 Q 0 80 18 76 Q 30 72 28 58 Q 20 64 0 65 Q -20 64 -28 58 Z"
+              fill="url(#boneGrad)" stroke="#aaa" stroke-width="1"/>
+        <!-- Pelvis holes -->
+        <ellipse cx="-14" cy="68" rx="8" ry="6" fill="#0a0a0f" opacity="0.6"/>
+        <ellipse cx="14"  cy="68" rx="8" ry="6" fill="#0a0a0f" opacity="0.6"/>
+        <!-- Hip joints -->
+        <circle cx="-24" cy="76" r="6" fill="url(#jointGrad)" stroke="#999" stroke-width="1"/>
+        <circle cx="24"  cy="76" r="6" fill="url(#jointGrad)" stroke="#999" stroke-width="1"/>
+
+        <!-- ══ LEFT ARM ══ -->
+        <g transform="translate(-30, 5)">
+          <g class="arm-left">
+            <!-- Upper arm -->
+            <line x1="0" y1="0" x2="-22" y2="38" stroke="url(#boneGrad)" stroke-width="7" stroke-linecap="round"/>
+            <!-- Elbow -->
+            <circle cx="-22" cy="38" r="5" fill="url(#jointGrad)" stroke="#999" stroke-width="1"/>
+            <!-- Forearm bones (radius+ulna) -->
+            <line x1="-22" y1="38" x2="-18" y2="72" stroke="url(#boneGrad)" stroke-width="5" stroke-linecap="round"/>
+            <line x1="-22" y1="38" x2="-28" y2="70" stroke="url(#boneGrad)" stroke-width="4" stroke-linecap="round"/>
+            <!-- Wrist -->
+            <circle cx="-23" cy="71" r="4" fill="url(#jointGrad)" stroke="#999" stroke-width="1"/>
+            <!-- Hand / fingers -->
+            <line x1="-23" y1="71" x2="-18" y2="84" stroke="url(#boneGrad)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="-23" y1="71" x2="-24" y2="85" stroke="url(#boneGrad)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="-23" y1="71" x2="-29" y2="83" stroke="url(#boneGrad)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="-23" y1="71" x2="-33" y2="80" stroke="url(#boneGrad)" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- ══ RIGHT ARM ══ -->
+        <g transform="translate(30, 5)">
+          <g class="arm-right">
+            <!-- Upper arm -->
+            <line x1="0" y1="0" x2="22" y2="38" stroke="url(#boneGrad)" stroke-width="7" stroke-linecap="round"/>
+            <!-- Elbow -->
+            <circle cx="22" cy="38" r="5" fill="url(#jointGrad)" stroke="#999" stroke-width="1"/>
+            <!-- Forearm -->
+            <line x1="22" y1="38" x2="18" y2="72" stroke="url(#boneGrad)" stroke-width="5" stroke-linecap="round"/>
+            <line x1="22" y1="38" x2="28" y2="70" stroke="url(#boneGrad)" stroke-width="4" stroke-linecap="round"/>
+            <!-- Wrist -->
+            <circle cx="23" cy="71" r="4" fill="url(#jointGrad)" stroke="#999" stroke-width="1"/>
+            <!-- Hand / fingers -->
+            <line x1="23" y1="71" x2="18" y2="84" stroke="url(#boneGrad)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="23" y1="71" x2="24" y2="85" stroke="url(#boneGrad)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="23" y1="71" x2="29" y2="83" stroke="url(#boneGrad)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="23" y1="71" x2="33" y2="80" stroke="url(#boneGrad)" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- ══ LEFT LEG ══ -->
+        <g transform="translate(-24, 76)">
+          <g class="leg-left">
+            <!-- Femur -->
+            <line x1="0" y1="0" x2="-4" y2="50" stroke="url(#boneGrad)" stroke-width="8" stroke-linecap="round"/>
+            <!-- Knee joint -->
+            <circle cx="-4" cy="50" r="6" fill="url(#jointGrad)" stroke="#999" stroke-width="1"/>
+            <!-- Tibia + fibula -->
+            <line x1="-4" y1="50" x2="-2" y2="100" stroke="url(#boneGrad)" stroke-width="6" stroke-linecap="round"/>
+            <line x1="-4" y1="50" x2="-10" y2="98" stroke="url(#boneGrad)" stroke-width="4" stroke-linecap="round"/>
+            <!-- Ankle -->
+            <circle cx="-5" cy="99" r="5" fill="url(#jointGrad)" stroke="#999" stroke-width="1"/>
+            <!-- Foot / toes -->
+            <line x1="-5" y1="99" x2="12" y2="108" stroke="url(#boneGrad)" stroke-width="5" stroke-linecap="round"/>
+            <line x1="12" y1="108" x2="4"  y2="116" stroke="url(#boneGrad)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="12" y1="108" x2="10" y2="117" stroke="url(#boneGrad)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="12" y1="108" x2="16" y2="117" stroke="url(#boneGrad)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="12" y1="108" x2="20" y2="115" stroke="url(#boneGrad)" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- ══ RIGHT LEG ══ -->
+        <g transform="translate(24, 76)">
+          <g class="leg-right">
+            <!-- Femur -->
+            <line x1="0" y1="0" x2="4" y2="50" stroke="url(#boneGrad)" stroke-width="8" stroke-linecap="round"/>
+            <!-- Knee joint -->
+            <circle cx="4" cy="50" r="6" fill="url(#jointGrad)" stroke="#999" stroke-width="1"/>
+            <!-- Tibia + fibula -->
+            <line x1="4" y1="50" x2="2"  y2="100" stroke="url(#boneGrad)" stroke-width="6" stroke-linecap="round"/>
+            <line x1="4" y1="50" x2="10" y2="98"  stroke="url(#boneGrad)" stroke-width="4" stroke-linecap="round"/>
+            <!-- Ankle -->
+            <circle cx="5" cy="99" r="5" fill="url(#jointGrad)" stroke="#999" stroke-width="1"/>
+            <!-- Foot / toes -->
+            <line x1="5" y1="99" x2="-12" y2="108" stroke="url(#boneGrad)" stroke-width="5" stroke-linecap="round"/>
+            <line x1="-12" y1="108" x2="-4"  y2="116" stroke="url(#boneGrad)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="-12" y1="108" x2="-10" y2="117" stroke="url(#boneGrad)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="-12" y1="108" x2="-16" y2="117" stroke="url(#boneGrad)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="-12" y1="108" x2="-20" y2="115" stroke="url(#boneGrad)" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+        </g>
+
+      </g><!-- end spine-group -->
+    </svg>
+  </div>
+</div>
+
+<div class="shadow"></div>
+<div class="caption">♪ &nbsp; rattlin' since the dawn of time &nbsp; ♪</div>
+
+</body>
+</html>
